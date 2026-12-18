@@ -20,6 +20,7 @@ import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.ActivityManager.MemoryInfo
 import android.content.Context
+import android.net.Uri
 import android.text.Spanned
 import android.util.Log
 import android.util.LruCache
@@ -41,6 +42,7 @@ import io.shubham0204.smollmandroid.data.Task
 import io.shubham0204.smollmandroid.llm.ModelsRepository
 import io.shubham0204.smollmandroid.llm.SmolLMManager
 import io.shubham0204.smollmandroid.llm.speech2text.AudioTranscriptionService
+import io.shubham0204.smollmandroid.services.ImportExportChatService
 import io.shubham0204.smollmandroid.ui.components.createAlertDialog
 import io.shubham0204.smollmandroid.ui.screens.manage_asr.SETTING_DEF_VALUE_SPEECH2TEXT_CURR_MODEL_NAME
 import io.shubham0204.smollmandroid.ui.screens.manage_asr.SETTING_DEF_VALUE_SPEECH2_TEXT_ENABLED
@@ -141,6 +143,10 @@ sealed class ChatScreenUIEvent {
         data class ToggleTaskListBottomList(val visible: Boolean) : ChatScreenUIEvent()
 
         data object ToggleRAMUsageLabel : ChatScreenUIEvent()
+
+        data class ExportChat(val chat: Chat, val jsonFileUri: Uri) : ChatScreenUIEvent()
+
+        data class ImportChat(val jsonFileUri: Uri) : ChatScreenUIEvent()
     }
 }
 
@@ -184,6 +190,7 @@ class ChatScreenViewModel(
     val mdRenderer: MDRenderer,
     val sharedPrefStore: SharedPrefStore,
     val systemPromptsStore: SystemPromptsStore,
+    val importExportChatService: ImportExportChatService,
 ) : ViewModel() {
     enum class ModelLoadingState {
         NOT_LOADED, // model loading not started
@@ -226,8 +233,9 @@ class ChatScreenViewModel(
      */
     fun loadModel(onComplete: (ModelLoadingState) -> Unit = {}) {
         val chat = _uiState.value.chat
-        val model = modelsRepository.getModelFromId(chat.llmModelId)
-        if (chat.llmModelId == -1L) {
+        val model =
+            if (chat.llmModelId == -1L) null else modelsRepository.getModelFromId(chat.llmModelId)
+        if (model == null) {
             _uiState.update { it.copy(showSelectModelListDialog = true) }
         } else {
             _uiState.update { it.copy(modelLoadingState = ModelLoadingState.IN_PROGRESS) }
@@ -382,20 +390,19 @@ class ChatScreenViewModel(
             is ChatScreenUIEvent.ChatEvents.OnTaskSelected -> {
                 // Using parameters from the `task`
                 // create a `Chat` instance and switch to it
-                modelsRepository.getModelFromId(event.task.modelId).let { model ->
-                    val newTask =
-                        appDB.addChat(
-                            chatName = event.task.name,
-                            chatTemplate = model.chatTemplate,
-                            systemPrompt = event.task.systemPrompt,
-                            llmModelId = event.task.modelId,
-                            isTask = true,
-                        )
-                    switchChat(newTask)
-                    onEvent(
-                        ChatScreenUIEvent.DialogEvents.ToggleTaskListBottomList(visible = false),
+                val model = modelsRepository.getModelFromId(event.task.modelId)
+                val newTask =
+                    appDB.addChat(
+                        chatName = event.task.name,
+                        chatTemplate = model?.chatTemplate ?: "",
+                        systemPrompt = event.task.systemPrompt,
+                        llmModelId = model?.id ?: -1L,
+                        isTask = true,
                     )
-                }
+                switchChat(newTask)
+                onEvent(
+                    ChatScreenUIEvent.DialogEvents.ToggleTaskListBottomList(visible = false),
+                )
             }
 
             is ChatScreenUIEvent.ChatEvents.OnMessageEdited -> {
@@ -559,6 +566,22 @@ class ChatScreenViewModel(
                 val chat = appDB.getChat(event.chatId)
                 appDB.updateChat(chat.copy(folderId = event.folderId))
             }
+
+            is ChatScreenUIEvent.DialogEvents.ExportChat -> {
+                viewModelScope.launch {
+                    importExportChatService.export(event.chat, event.jsonFileUri)
+                }
+            }
+
+            is ChatScreenUIEvent.DialogEvents.ImportChat -> {
+                viewModelScope.launch {
+                    val (isChatImported, importedChat) =
+                        importExportChatService.import(event.jsonFileUri)
+                    if (isChatImported) {
+                        switchChat(importedChat!!)
+                    }
+                }
+            }
         }
     }
 
@@ -601,7 +624,8 @@ class ChatScreenViewModel(
                                     .map { task ->
                                         task.copy(
                                             modelName =
-                                                modelsRepository.getModelFromId(task.modelId).name,
+                                                modelsRepository.getModelFromId(task.modelId)?.name
+                                                    ?: "",
                                         )
                                     }
                                     .toImmutableList(),
@@ -671,7 +695,13 @@ class ChatScreenViewModel(
                                 chat =
                                     uiState.chat.copy(
                                         llmModel =
-                                            modelsRepository.getModelFromId(uiState.chat.llmModelId),
+                                            if (uiState.chat.llmModelId == -1L) {
+                                                null
+                                            } else {
+                                                modelsRepository.getModelFromId(
+                                                    uiState.chat.llmModelId,
+                                                )
+                                            },
                                     ),
                             )
                         }

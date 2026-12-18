@@ -77,6 +77,12 @@ class AppDB(context: Context, private val sharedPrefStore: SharedPrefStore) {
     fun getRecentlyUsedChat(): Chat? =
         runBlocking(Dispatchers.IO) { db.chatsDao().getRecentlyUsedChat() }
 
+    fun addChat(chat: Chat): Chat =
+        runBlocking(Dispatchers.IO) {
+            val newChatId = db.chatsDao().insertChat(chat)
+            chat.copy(id = newChatId)
+        }
+
     /**
      * Adds a new chat to the database initialized with given arguments and returns the new Chat
      * object
@@ -200,6 +206,11 @@ class AppDB(context: Context, private val sharedPrefStore: SharedPrefStore) {
     fun getMessagesForModel(chatId: Long): List<ChatMessage> =
         runBlocking(Dispatchers.IO) { db.chatMessagesDao().getMessagesForModel(chatId) }
 
+    fun addMessages(messages: List<ChatMessage>) =
+        runBlocking(Dispatchers.IO) {
+            db.chatMessagesDao().insertMessages(messages)
+        }
+
     fun addUserMessage(chatId: Long, message: String) =
         runBlocking(Dispatchers.IO) {
             db.chatMessagesDao()
@@ -238,7 +249,8 @@ class AppDB(context: Context, private val sharedPrefStore: SharedPrefStore) {
                 )
         }
 
-    fun getModel(id: Long): LLMModel = runBlocking(Dispatchers.IO) { db.llmModelDao().getModel(id) }
+    fun getModel(id: Long): LLMModel? =
+        runBlocking(Dispatchers.IO) { db.llmModelDao().getModel(id) }
 
     fun getModels(): Flow<List<LLMModel>> =
         runBlocking(Dispatchers.IO) { db.llmModelDao().getAllModels() }
