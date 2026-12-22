@@ -161,6 +161,11 @@
     <string name="server_notification_starting">Starting server on %1$s ...</string>
     <string name="server_notification_listening">Listening on %1$s (%2$s)</string>
     <string name="server_notification_overheating">The device is overheating because of increased CPU usage.</string>
+    <string name="server_tile_label">Local Server</string>
+    <string name="server_tile_running">Running</string>
+    <string name="server_tile_stopped">Stopped</string>
+    <string name="server_tile_loading">Loading…</string>
+    <string name="server_tile_no_models">No models</string>
     <string name="chat_drawer_global_settings">Global Chat Settings</string>
     <string name="global_chat_settings_screen_title">Global Chat Settings</string>
     <string name="global_chat_settings_desc">Default settings applied across all chats unless overridden by chat-specific settings.</string>
@@ -208,4 +213,22 @@
     <string name="ram_compat_est_ram">~%1$s RAM</string>
     <string name="ram_compat_oom_warning">Warning: This file needs ~%1$s RAM (weights + KV cache), which exceeds your device\'s currently available %2$s RAM. It may fail to load or crash with an out-of-memory error.\n\n</string>
     <string name="ram_compat_tight_warning">Note: This file needs ~%1$s RAM, which is close to your device\'s available %2$s RAM. Consider closing background apps or using a smaller quantization.\n\n</string>
+    <string name="process_text_activity_label">Ask SmolChat</string>
+    <string name="process_text_sheet_title">Quick Actions</string>
+    <string name="process_text_selected_label">Selected Text</string>
+    <string name="process_text_saved_tasks">Saved Tasks</string>
+    <string name="process_text_quick_actions">Common Actions</string>
+    <string name="process_text_custom_prompt_hint">Custom instruction (e.g. Translate to Spanish)</string>
+    <string name="process_text_run_custom_prompt">Run instruction</string>
+    <string name="process_text_loading_model">Loading model…</string>
+    <string name="process_text_generating">Generating response…</string>
+    <string name="process_text_stop">Stop</string>
+    <string name="process_text_replace">Replace</string>
+    <string name="process_text_open_in_chat">Open in Chat</string>
+    <string name="process_text_back">Back to tasks</string>
+    <string name="process_text_close">Close</string>
+    <string name="process_text_copied">Copied to clipboard</string>
+    <string name="process_text_no_models_title">No models downloaded</string>
+    <string name="process_text_no_models_desc">Download a GGUF model in SmolChat to run quick actions on selected text.</string>
+    <string name="process_text_download_models">Download Models</string>
 </resources>
